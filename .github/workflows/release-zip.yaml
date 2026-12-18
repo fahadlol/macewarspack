@@ -1,1 +1,39 @@
-name: Build and Publish MaceWars Resource Packon:  push:    branches:      - main  workflow_dispatch:permissions:  contents: writeconcurrency:  group: macewars-resource-pack  cancel-in-progress: truejobs:  build:    runs-on: ubuntu-latest    steps:      - name: Checkout repository        uses: actions/checkout@v4      - name: Build resource pack ZIP        run: |          rm -f macewars.zip          zip -r macewars.zip \            assets \            pack.mcmeta \            pack.png      - name: Verify resource pack        run: |          unzip -l macewars.zip          if ! unzip -l macewars.zip | grep -q "pack.mcmeta"; then            echo "pack.mcmeta is missing from ZIP root"            exit 1          fi      - name: Generate SHA1        run: |          sha1sum macewars.zip | awk '{print $1}' > macewars.sha1          echo "Resource Pack SHA1:"          cat macewars.sha1      - name: Create or update latest release        env:          GH_TOKEN: ${{ github.token }}        run: |          if gh release view latest >/dev/null 2>&1; then            gh release upload latest \              macewars.zip \              macewars.sha1 \              --clobber          else            gh release create latest \              macewars.zip \              macewars.sha1 \              --title "Latest MaceWars Resource Pack" \              --notes "Automatically built from the latest main branch."          fi
+name: Build and Publish MaceWars Resource Pack
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: macewars-resource-pack
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check archive
+        run: |
+          zip -qr macewars.zip assets pack.mcmeta pack.png
+          unzip -tq macewars.zip
+          python3 verify_arsenal.py
+          sha1sum macewars.zip | tee checksum
+          cut -d' ' -f1 checksum > macewars.sha1
+          sha256sum macewars.zip
+      - name: Publish pinned and rolling downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="pack-${GITHUB_SHA:0:12}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" macewars.zip macewars.sha1 --target "$GITHUB_SHA" \
+              --title "MaceWars Resource Pack · $tag" --notes "Minecraft 1.21.11. SHA-1 $(cat macewars.sha1)"
+          fi
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest macewars.zip macewars.sha1 --clobber
+          else
+            gh release create latest macewars.zip macewars.sha1 --target "$GITHUB_SHA" --title "Latest MaceWars Resource Pack"
+          fi
