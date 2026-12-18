@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/spear_in_hand",
-  "textures": {
-    "layer0": "macewars:item/pierce_spear"
-  }
-}
+{"parent":"macewars:item/pierce_spear"}

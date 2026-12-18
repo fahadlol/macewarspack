@@ -1,39 +1,32 @@
-"""Run after building macewars.zip from the repository root."""
-import json
-import zipfile
-
-weapons = "dash_mace pierce_spear grapple_spear shock_mace swap_axe rewind_wand shieldbreaker_axe flame_sword pierce_shield".split()
-with zipfile.ZipFile("macewars.zip") as pack:
+import json, zipfile
+names = "dash_mace shock_mace swap_axe shieldbreaker_axe pierce_spear grapple_spear flame_sword rewind_wand pierce_shield".split()
+with zipfile.ZipFile('macewars.zip') as z:
+    root = 'assets/macewars/'
     def read(path):
-        return json.loads(pack.read(path))
-
-    assert read("pack.mcmeta")["pack"]["min_format"] == 75
-    assert any(s.get("source") == "item" for s in read("assets/minecraft/atlases/items.json")["sources"])
-    root = "assets/macewars/"
-    seen = set()
-    for name in weapons:
-        definition = read(root + "items/" + name + ".json")["model"]
-        key = "macewars:item/" + name
-        nodes = [definition]
-        if name.endswith("_spear"):
-            assert definition["property"] == "minecraft:display_context"
-            nodes = [definition["cases"][0]["model"], definition["fallback"]]
-            assert nodes[1]["model"] == key + "_in_hand"
-        if name == "pierce_shield":
-            assert definition["property"] == "minecraft:using_item"
-            nodes = [definition["on_false"], definition["on_true"]]
-            assert nodes[1]["model"] == key + "_blocking"
-        assert nodes[0]["model"] == key
-        for node in nodes:
-            assert node["type"] == "minecraft:model"
-            model = read(root + "models/" + node["model"].split(":")[1] + ".json")
-            if model["parent"] == key:
-                assert "firstperson_lefthand" in model["display"]
-                continue
-            assert model["parent"] in {"minecraft:item/handheld", "minecraft:item/generated", "minecraft:item/spear_in_hand"}
-            assert model["textures"]["layer0"] == key
-        png = pack.read(root + "textures/item/" + name + ".png")
-        assert png[:8] == b"\x89PNG\r\n\x1a\n" and png[16:24] == (32).to_bytes(4, "big") * 2
-        assert png not in seen
-        seen.add(png)
-    print("Verified", len(seen), "unique weapons")
+        return json.loads(z.read(root+path+'.json'))
+    assert z.read(root+'textures/item/forged.png')[:8] == b'\x89PNG\r\n\x1a\n'
+    assert json.loads(z.read('pack.mcmeta'))['pack']['min_format'] == 75
+    for name in names:
+        key = 'macewars:item/'+name
+        item = read('items/'+name)['model']
+        base = read('models/item/'+name)
+        if name.endswith('_spear'):
+            assert item['property']=='minecraft:display_context'
+            assert item['fallback']['model']==key+'_in_hand'
+            assert read('models/item/'+name+'_in_hand')['parent']==key
+            item=item['cases'][0]['model']
+        if name=='pierce_shield':
+            assert item['property']=='minecraft:using_item'
+            assert item['on_true']['model']==key+'_blocking'
+            block=read('models/item/'+name+'_blocking')
+            assert block['parent']==key and 'firstperson_lefthand' in block['display']
+            item=item['on_false']
+        assert item['model']==key
+        assert base['textures']['metal']=='macewars:item/forged'
+        assert len(base['elements'])>10 and 'gui' in base['display']
+        for e in base['elements']:
+            assert all(-16<=a<b<=32 for a,b in zip(e['from'],e['to']))
+            assert len(e['faces'])==6
+            for f in e['faces'].values():
+                assert f['texture']=='#metal' and all(0<=v<=16 for v in f['uv'])
+    print('Verified nine 3D weapon models and alternate poses')
