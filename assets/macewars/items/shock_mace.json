@@ -1,6 +1,1 @@
-{
-  "model": {
-    "type": "minecraft:model",
-    "model": "macewars:item/shock_mace"
-  }
-}
+{"model":{"type":"minecraft:model","model":"macewars:item/shock_mace"},"swap_animation_scale":1.16}

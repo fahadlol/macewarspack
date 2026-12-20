@@ -1,6 +1,1 @@
-{
-  "model": {
-    "type": "minecraft:model",
-    "model": "macewars:item/rewind_wand"
-  }
-}
+{"model":{"type":"minecraft:model","model":"macewars:item/rewind_wand"},"swap_animation_scale":1.32}

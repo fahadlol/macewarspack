@@ -17,7 +17,15 @@ with zipfile.ZipFile('macewars.zip') as z:
             item=item['cases'][0]['model']
         if name=='pierce_shield':
             assert item['property']=='minecraft:using_item'
-            assert item['on_true']['model']==key+'_blocking'
+            raise_pose = item['on_true']
+            assert raise_pose['property']=='minecraft:use_duration'
+            assert raise_pose['entries'][-1]['model']['model']==key+'_blocking'
+            assert [e['threshold'] for e in raise_pose['entries']]==[1,2,3]
+            for node in [raise_pose['fallback']]+[e['model'] for e in raise_pose['entries']]:
+                pose=read('models/item/'+node['model'].split('/')[-1])
+                assert pose['parent']==key
+                for hand in ['lefthand','righthand']:
+                    assert 140 <= pose['display']['firstperson_'+hand]['rotation'][1] <= 220
             block=read('models/item/'+name+'_blocking')
             assert block['parent']==key and 'firstperson_lefthand' in block['display']
             item=item['on_false']
